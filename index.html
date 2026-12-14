@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krillionaire — The $1,000,000,000 Question Game</title>
+<meta name="description" content="A free, unlimited, fully offline Krillionaire remake in a single HTML file. 15 questions, 3 lifelines, safe havens at $1,000 and $32,000.">
+<style>
+  :root{
+    --bg:#050816;
+    --bg2:#0b1030;
+    --card:#101a4a;
+    --card2:#16236b;
+    --gold:#f5c542;
+    --gold2:#ffe08a;
+    --gold-dark:#b8860b;
+    --text:#f2f4ff;
+    --muted:#aab3d9;
+    --line:rgba(245,197,66,.45);
+    --green:#1faa55;
+    --green-bright:#2ee06f;
+    --red:#d92d20;
+    --red-bright:#ff5a4e;
+    --orange:#ff8a1e;
+    --radius:16px;
+    --shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 520px at 15% -5%, rgba(64,86,255,.35), transparent 60%),
+      radial-gradient(900px 520px at 85% -5%, rgba(245,197,66,.16), transparent 55%),
+      radial-gradient(1200px 800px at 50% 115%, rgba(22,35,107,.8), transparent 60%),
+      linear-gradient(180deg,var(--bg2) 0%,var(--bg) 55%,#03040d 100%);
+    background-attachment:fixed;
+  }
+  body::before,body::after{
+    content:"";
+    position:fixed;top:-22vmax;width:34vmax;height:60vmax;
+    pointer-events:none;z-index:0;opacity:.10;
+    background:linear-gradient(180deg,#fff,transparent 75%);
+    filter:blur(6px);
+  }
+  body::before{left:8vmax;transform:rotate(14deg)}
+  body::after{right:8vmax;transform:rotate(-14deg)}
+  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:18px 18px 44px}
+  [hidden]{display:none !important}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+  button:disabled{cursor:not-allowed}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:.82rem;color:var(--gold2)}
+  .brand .gem{width:26px;height:26px;flex:0 0 auto}
+  .top-actions{display:flex;gap:8px;align-items:center}
+  .icon-btn{
+    background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600;
+  }
+  .icon-btn:hover{border-color:var(--gold);color:var(--gold2)}
+
+  /* ---------- start screen ---------- */
+  .start-hero{text-align:center;padding:28px 10px 8px}
+  .eyebrow{letter-spacing:.34em;font-size:.78rem;font-weight:700;color:var(--gold2);text-transform:uppercase;margin:0 0 10px}
+  h1.logo{
+    margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:900;
+    font-size:clamp(2.6rem,9vw,5.4rem);letter-spacing:.04em;line-height:1;
+    background:linear-gradient(180deg,#fff6d5 0%,var(--gold2) 32%,var(--gold) 55%,#9a6b00 78%,var(--gold2) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 42px rgba(245,197,66,.18);
+  }
+  .tagline{font-size:clamp(1rem,2.6vw,1.3rem);color:var(--muted);margin:14px auto 0;max-width:620px}
+  .tagline strong{color:var(--text)}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 4px}
+  .badge{
+    border:1px solid var(--line);color:var(--gold2);background:rgba(245,197,66,.08);
+    padding:7px 13px;border-radius:999px;font-size:.84rem;font-weight:700;
+  }
+  .mode-toggle{
+    display:flex;gap:0;justify-content:center;margin:24px auto 6px;width:fit-content;max-width:100%;
+    border:1px solid var(--line);border-radius:999px;padding:4px;background:rgba(0,0,0,.35);flex-wrap:wrap;
+  }
+  .mode-toggle label{padding:2px}
+  .mode-toggle input{position:absolute;opacity:0;width:0;height:0}
+  .mode-toggle .pill{
+    display:inline-block;padding:9px 18px;border-radius:999px;font-weight:700;font-size:.9rem;
+    color:var(--muted);cursor:pointer;transition:all .15s ease;
+  }
+  .mode-toggle input:checked + .pill{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a00}
+  .mode-toggle input:focus-visible + .pill{outline:3px solid #fff;outline-offset:2px}
+  .mode-note{color:var(--muted);font-size:.88rem;margin:8px 0 0}
+  .btn-play{
+    margin-top:22px;border:0;border-radius:999px;padding:17px 52px;
+    font-size:1.15rem;font-weight:900;letter-spacing:.06em;color:#241a00;
+    background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#d99e12);
+    box-shadow:0 10px 30px rgba(245,197,66,.35),inset 0 1px 0 #fff8;
+    transition:transform .12s ease,box-shadow .12s ease;
+  }
+  .btn-play:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 16px 38px rgba(245,197,66,.45),inset 0 1px 0 #fff8}
+  .btn-play:active{transform:translateY(0) scale(.99)}
+
+  .stats-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:26px auto 0;max-width:640px}
+  .stat{
+    flex:1 1 140px;max-width:200px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    border-radius:var(--radius);padding:14px 10px;text-align:center;
+  }
+  .stat b{display:block;font-size:1.4rem;color:var(--gold2)}
+  .stat span{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+  .howto{
+    margin:34px auto 0;max-width:860px;background:rgba(10,16,48,.78);border:1px solid rgba(255,255,255,.12);
+    border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);text-align:left;
+  }
+  .howto h2{margin:0 0 12px;font-size:1.1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2)}
+  .howto ul{margin:0;padding-left:20px;color:#d6dbf5;line-height:1.65}
+  .howto .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+  .howto strong{color:#fff}
+  .kbd-hint{color:var(--muted);font-size:.84rem;margin-top:14px}
+  kbd{background:#232c66;border:1px solid #4a57a8;border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:.8rem;color:#fff}
+
+  /* ---------- game layout ---------- */
+  .game-layout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:22px;align-items:start;margin-top:6px}
+  .lifeline-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .lifeline-row .label{font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .lifeline{
+    display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 18px;
+    background:linear-gradient(180deg,var(--card2),var(--card));color:var(--gold2);
+    border:1.5px solid var(--gold-dark);font-weight:800;font-size:.92rem;letter-spacing:.02em;
+    transition:all .15s ease;
+  }
+  .lifeline svg{width:18px;height:18px;flex:0 0 auto}
+  .lifeline:hover:not(:disabled){border-color:var(--gold2);box-shadow:0 0 16px rgba(245,197,66,.35);transform:translateY(-1px)}
+  .lifeline:disabled{opacity:.32;border-color:#5a648f;color:#8f97bd;text-decoration:line-through}
+  .spacer{flex:1}
+  .timer-chip{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem;font-weight:700}
+  .timer-chip b{color:var(--gold2)}
+
+  .question-card{
+    background:linear-gradient(180deg,var(--card2),var(--card) 60%,#0c1440);
+    border:1.5px solid var(--line);border-radius:var(--radius);
+    padding:26px 26px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .question-card::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:3px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  }
+  .question-card.enter{animation:pop .35s ease}
+  @keyframes pop{from{opacity:.35;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+  .q-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .q-for{font-weight:900;font-size:1.05rem;color:#fff}
+  .q-for .amt{color:var(--gold2)}
+  .q-cat{
+    font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid rgba(255,255,255,.28);color:var(--gold2);border-radius:999px;padding:4px 11px;
+  }
+  .q-risk{font-size:.82rem;color:var(--muted)}
+  .q-risk b{color:#ffb3ab}
+  .q-text{
+    font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.28rem,2.8vw,1.65rem);
+    line-height:1.38;font-weight:700;margin:4px 0 6px;min-height:2.6em;
+  }
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+  .answer{
+    display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+    background:linear-gradient(180deg,#1b2970,#111a4d);color:var(--text);
+    border:1.5px solid #43509c;border-radius:999px;padding:13px 18px 13px 13px;
+    font-size:1.02rem;font-weight:600;transition:all .14s ease;
+  }
+  .answer .a-letter{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#2a3a9e,#131c52);border:1.5px solid var(--gold-dark);
+    color:var(--gold2);font-weight:900;font-size:.95rem;
+  }
+  .answer .a-text{line-height:1.3}
+  .answer:hover:not(:disabled){border-color:var(--gold2);background:linear-gradient(180deg,#24358c,#16215f);transform:translateY(-1px)}
+  .answer.is-selected{border-color:var(--orange);background:linear-gradient(180deg,#8a4b0d,#6e3806);box-shadow:0 0 20px rgba(255,138,30,.45)}
+  .answer.is-selected .a-letter{border-color:var(--orange);color:#ffd9ae}
+  .answer.is-locked{animation:pulseLock .5s ease-in-out infinite alternate}
+  @keyframes pulseLock{from{box-shadow:0 0 6px rgba(255,138,30,.3)}to{box-shadow:0 0 26px rgba(255,138,30,.75)}}
+  .answer.is-correct{border-color:var(--green-bright);background:linear-gradient(180deg,#14753c,#0d5a2e);box-shadow:0 0 24px rgba(46,224,111,.5)}
+  .answer.is-correct .a-letter{border-color:var(--green-bright);color:#c8ffd9}
+  .answer.is-wrong{border-color:var(--red-bright);background:linear-gradient(180deg,#8f1d15,#6d140e);box-shadow:0 0 24px rgba(255,90,78,.45);animation:shake .45s ease}
+  .answer.is-wrong .a-letter{border-color:var(--red-bright);color:#ffd2cd}
+  @keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(2px)}}
+  .answer.is-eliminated{opacity:.28;pointer-events:none;transform:scale(.97)}
+  .answer.is-eliminated .a-text{text-decoration:line-through}
+  .answer:disabled{opacity:.75}
+  .answer.is-eliminated:disabled{opacity:.28}
+
+  .under-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:18px}
+  .secured{color:var(--muted);font-size:.92rem}
+  .secured b{color:var(--gold2)}
+  .btn-walk{
+    background:transparent;color:#ffb0a6;border:1.5px solid rgba(255,90,78,.55);border-radius:999px;
+    padding:11px 22px;font-weight:800;transition:all .15s ease;
+  }
+  .btn-walk:hover:not(:disabled){background:rgba(217,45,32,.16);border-color:var(--red-bright);color:#fff}
+  .btn-walk:disabled{opacity:.35}
+
+  /* ---------- ladder ---------- */
+  .ladder-panel{
+    background:rgba(10,16,48,.82);border:1px solid rgba(255,255,255,.13);border-radius:var(--radius);
+    padding:16px 14px;box-shadow:var(--shadow);position:sticky;top:14px;
+  }
+  .ladder-panel h3{margin:0 0 10px;font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);text-align:center}
+  .ladder{list-style:none;margin:0;padding:0}
+  .ladder li{
+    display:flex;align-items:center;gap:9px;padding:5px 10px;border-radius:9px;
+    font-variant-numeric:tabular-nums;font-size:.94rem;color:var(--muted);
+  }
+  .ladder .lv{width:1.7em;text-align:right;color:#77809f;font-weight:700;font-size:.82rem}
+  .ladder .amt{font-weight:700;color:#cdd4f5}
+  .ladder li.is-done{color:#7f8a70}
+  .ladder li.is-done .amt{color:#9db98d}
+  .ladder li.is-current{
+    background:linear-gradient(90deg,rgba(245,197,66,.22),rgba(245,197,66,.07));
+    border:1px solid var(--gold);animation:currentGlow 1.1s ease-in-out infinite alternate;
+  }
+  .ladder li.is-current .amt,.ladder li.is-current .lv{color:var(--gold2)}
+  @keyframes currentGlow{from{box-shadow:0 0 2px rgba(245,197,66,.15)}to{box-shadow:0 0 14px rgba(245,197,66,.4)}}
+  .tag-safe{
+    margin-left:auto;font-size:.62rem;font-weight:900;letter-spacing:.1em;color:#0d5a2e;
+    background:var(--green-bright);border-radius:4px;padding:2px 6px;
+  }
+  .tag-check{margin-left:auto;color:var(--green-bright);font-weight:900}
+
+  /* ---------- modals ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;
+    background:rgba(2,3,12,.72);backdrop-filter:blur(4px);
+  }
+  .modal{
+    width:min(560px,100%);max-height:90vh;overflow:auto;
+    background:linear-gradient(180deg,#18246b,#0d1440);border:1.5px solid var(--line);
+    border-radius:20px;padding:26px 26px 22px;box-shadow:var(--shadow);animation:pop .25s ease;
+  }
+  .modal h2{margin:0 0 8px;font-family:Georgia,serif;font-size:1.45rem}
+  .modal p{color:#d6dbf5;line-height:1.55;margin:8px 0}
+  .modal .choice-answer{
+    font-size:1.15rem;font-weight:800;color:var(--gold2);background:rgba(0,0,0,.3);
+    border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin:14px 0;text-align:center;
+  }
+  .modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+  .btn{
+    border-radius:999px;padding:13px 26px;font-weight:800;border:1.5px solid transparent;transition:all .14s ease;
+  }
+  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a00;flex:1}
+  .btn-gold:hover{filter:brightness(1.07)}
+  .btn-ghost{background:transparent;color:var(--text);border-color:rgba(255,255,255,.35);flex:1}
+  .btn-ghost:hover{border-color:var(--gold2);color:var(--gold2)}
+
+  .friend-list{display:grid;gap:10px;margin-top:16px}
+  .friend{
+    display:flex;gap:14px;align-items:center;text-align:left;width:100%;
+    background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.2);border-radius:14px;
+    padding:14px 16px;color:var(--text);transition:all .14s ease;
+  }
+  .friend:hover{border-color:var(--gold2);background:rgba(245,197,66,.09)}
+  .friend .avatar{
+    flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    font-weight:900;font-size:1.05rem;color:#241a00;
+    background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold-dark));
+  }
+  .friend b{display:block;font-size:1.02rem}
+  .friend span{color:var(--muted);font-size:.88rem;line-height:1.4;display:block}
+  .call-state{text-align:center;padding:14px 0 4px;color:var(--gold2);font-weight:700}
+  .ringing{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--gold);margin:0 3px;animation:ring 1s ease-in-out infinite}
+  .ringing:nth-child(2){animation-delay:.15s}.ringing:nth-child(3){animation-delay:.3s}
+  @keyframes ring{0%,100%{transform:scale(.6);opacity:.4}50%{transform:scale(1.25);opacity:1}}
+  .chat{display:grid;gap:10px;margin-top:14px}
+  .bubble{max-width:88%;padding:12px 16px;border-radius:16px;line-height:1.5;font-size:.98rem}
+  .bubble.them{background:#232f7d;border-bottom-left-radius:4px;justify-self:start}
+  .bubble.me{background:#3d2c05;border:1px solid var(--gold-dark);border-bottom-right-radius:4px;justify-self:end;color:#ffe9b0}
+  .bubble .who{display:block;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);margin-bottom:4px}
+  .bubble .suggest{font-weight:900;color:#fff}
+  .typing{font-style:italic;color:var(--muted)}
+
+  .aud-row{display:grid;grid-template-columns:44px 1fr 52px;gap:10px;align-items:center;margin:13px 0}
+  .aud-letter{
+    width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;
+    border:1.5px solid var(--gold-dark);color:var(--gold2);background:#131c52;
+  }
+  .aud-track{height:26px;border-radius:8px;background:rgba(255,255,255,.09);overflow:hidden}
+  .aud-fill{
+    height:100%;width:0;border-radius:8px;transition:width 1.1s cubic-bezier(.2,.8,.3,1);
+    background:linear-gradient(90deg,#3d4fb8,#6f83ff);
+  }
+  .aud-fill.is-top{background:linear-gradient(90deg,var(--gold-dark),var(--gold))}
+  .aud-pct{font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold2);text-align:right}
+  .aud-row.is-eliminated{opacity:.35}
+  .aud-row.is-eliminated .aud-track{background:transparent}
+
+  /* ---------- end screen ---------- */
+  .end-hero{text-align:center;padding:40px 10px 6px}
+  .end-title{font-family:Georgia,serif;font-size:clamp(2rem,6vw,3.4rem);margin:0 0 8px;color:#fff}
+  .end-prize{
+    font-size:clamp(2.4rem,8vw,4.2rem);font-weight:900;font-variant-numeric:tabular-nums;margin:10px 0 4px;
+    background:linear-gradient(180deg,#fff6d5,var(--gold) 60%,#9a6b00);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .end-text{color:var(--muted);font-size:1.05rem;max-width:560px;margin:10px auto 0;line-height:1.6}
+  .end-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+  .btn-again{
+    border:0;border-radius:999px;padding:16px 44px;font-size:1.08rem;font-weight:900;letter-spacing:.04em;color:#241a00;
+    background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#d99e12);box-shadow:0 10px 28px rgba(245,197,66,.35);
+  }
+  .btn-again:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .btn-menu{
+    background:transparent;color:var(--text);border:1.5px solid rgba(255,255,255,.4);border-radius:999px;
+    padding:16px 34px;font-weight:800;
+  }
+  .btn-menu:hover{border-color:var(--gold2);color:var(--gold2)}
+  .free-note{margin-top:20px;color:var(--muted);font-size:.9rem}
+
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  footer{position:relative;z-index:1;text-align:center;color:#6d76a3;font-size:.82rem;padding:0 18px 26px}
+
+  @media (max-width:920px){
+    .game-layout{grid-template-columns:1fr}
+    .ladder-panel{position:static;order:-1;padding:12px}
+    .ladder-panel h3{text-align:left;margin-left:4px}
+    .ladder{display:flex;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:thin}
+    .ladder li{flex:0 0 auto;border:1px solid rgba(255,255,255,.14);padding:7px 11px}
+    .ladder .lv{width:auto}
+    .tag-safe,.tag-check{margin-left:6px}
+  }
+  @media (max-width:640px){
+    .answers{grid-template-columns:1fr}
+    .howto .cols{grid-template-columns:1fr}
+    .question-card{padding:20px 16px 16px}
+    .modal{padding:20px 16px}
+    .btn-walk{width:100%}
+    .under-row{flex-direction:column;align-items:stretch;text-align:center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="gem" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L21 9 L12 22 L3 9 Z" fill="#f5c542" stroke="#ffe08a" stroke-width="1.2"/><path d="M3 9 H21 M12 2 L8.5 9 L12 22 M12 2 L15.5 9 L12 22" stroke="#7a5500" stroke-width="1"/></svg>
+      KRILLIONAIRE
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnSound" type="button" aria-pressed="true" title="Toggle sound">Sound: On</button>
+    </div>
+  </header>
+
+  <!-- ================= START ================= -->
+  <main id="screenStart">
+    <section class="start-hero">
+      <p class="eyebrow">15 questions &middot; 3 lifelines &middot; 1 jackpot</p>
+      <h1 class="logo">KRILLIONAIRE</h1>
+      <p class="tagline">Climb the money ladder from <strong>$100</strong> to the jackpot. Use your lifelines wisely, know when to walk away &mdash; and whatever you do, don&rsquo;t blow it on question fifteen.</p>
+      <div class="badges" aria-label="Game details">
+        <span class="badge">&#8734; Unlimited games, free forever</span>
+        <span class="badge">No ads &middot; No accounts</span>
+        <span class="badge">100% offline &mdash; one HTML file</span>
+      </div>
+
+      <div class="mode-toggle" role="radiogroup" aria-label="Prize mode">
+        <label><input type="radio" name="prizeMode" value="krillion" checked><span class="pill">Krillionaire &mdash; $1,000,000,000</span></label>
+        <label><input type="radio" name="prizeMode" value="classic"><span class="pill">Classic &mdash; $1,000,000</span></label>
+      </div>
+      <p class="mode-note" id="modeNote">Question 15 is worth <b>$1,000,000,000</b>. That is the whole point of the name.</p>
+
+      <div><button class="btn-play" id="btnPlay" type="button">PLAY NOW</button></div>
+
+      <div class="stats-row" aria-label="Your local stats">
+        <div class="stat"><b id="statPlayed">0</b><span>Games played</span></div>
+        <div class="stat"><b id="statWins">0</b><span>Jackpots won</span></div>
+        <div class="stat"><b id="statBest">$0</b><span>Best prize</span></div>
+      </div>
+    </section>
+
+    <section class="howto" aria-labelledby="howtoTitle">
+      <h2 id="howtoTitle">How to play</h2>
+      <div class="cols">
+        <ul>
+          <li><strong>15 questions</strong>, getting harder as the money rises: $100, $200, $300, $500, $1,000 &hellip; all the way up.</li>
+          <li><strong>Safe havens:</strong> get question 5 right and $1,000 is yours no matter what. Clear question 10 and $32,000 is guaranteed.</li>
+          <li><strong>Wrong answer</strong> ends the game &mdash; you drop back to your last safe haven.</li>
+          <li><strong>Walk away</strong> any time before answering to keep everything you have won so far.</li>
+        </ul>
+        <ul>
+          <li><strong>50:50</strong> &mdash; removes two wrong answers.</li>
+          <li><strong>Phone a Friend</strong> &mdash; call Maya, Leo, or Dr. Patel. Smart people, but not infallible.</li>
+          <li><strong>Ask the Audience</strong> &mdash; see how the studio crowd votes. The crowd is usually right&hellip; usually.</li>
+          <li>Questions are drawn at random from a bank of <strong>108</strong>, so no two games play the same.</li>
+        </ul>
+      </div>
+      <p class="kbd-hint">Keyboard: press <kbd>A</kbd>&ndash;<kbd>D</kbd> or <kbd>1</kbd>&ndash;<kbd>4</kbd> to pick an answer, <kbd>Enter</kbd> to lock it in, <kbd>Esc</kbd> to go back.</p>
+    </section>
+  </main>
+
+  <!-- ================= GAME ================= -->
+  <main id="screenGame" hidden>
+    <div class="game-layout">
+      <section aria-label="Game">
+        <div class="lifeline-row" aria-label="Lifelines">
+          <span class="label">Lifelines</span>
+          <button class="lifeline" id="btnFifty" type="button" title="Remove two wrong answers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 15.5 10.5 8.5h3L16 15.5M9.2 13h5.6M17.8 8.2l2.4 2.4M20.2 8.2l-2.4 2.4" stroke-linecap="round"/></svg>
+            50:50
+          </button>
+          <button class="lifeline" id="btnPhone" type="button" title="Phone a friend">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h4l1.5 5L8 10a12 12 0 0 0 6 6l2-2.5 5 1.5v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z" stroke-linejoin="round"/></svg>
+            Phone a Friend
+          </button>
+          <button class="lifeline" id="btnAudience" type="button" title="Ask the audience">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="10" width="3.4" height="9" rx="1"/><rect x="10.3" y="4" width="3.4" height="15" rx="1"/><rect x="16.6" y="13" width="3.4" height="6" rx="1"/></svg>
+            Ask the Audience
+          </button>
+          <span class="spacer"></span>
+          <span class="timer-chip" title="Elapsed time this game">Time <b id="timer">0:00</b></span>
+        </div>
+
+        <div class="question-card" id="questionCard">
+          <div class="q-meta">
+            <span class="q-for" id="qFor">Question 1 <span class="amt">&middot; $100</span></span>
+            <span class="q-cat" id="qCat">General</span>
+          </div>
+          <p class="q-risk" id="qRisk"></p>
+          <h2 class="q-text" id="qText" aria-live="polite">Loading question&hellip;</h2>
+        </div>
+
+        <div class="answers" id="answers" role="group" aria-label="Answer choices"></div>
+
+        <div class="under-row">
+          <p class="secured" id="securedText">You have won <b>$0</b> so far.</p>
+          <button class="btn-walk" id="btnWalk" type="button">Walk Away &middot; $0</button>
+        </div>
+      </section>
+
+      <aside class="ladder-panel" aria-label="Prize ladder">
+        <h3>Prize Ladder</h3>
+        <ol class="ladder" id="ladderList"></ol>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ================= END ================= -->
+  <main id="screenEnd" hidden>
+    <section class="end-hero">
+      <p class="eyebrow" id="endEyebrow">Game over</p>
+      <h2 class="end-title" id="endTitle">You leave with&hellip;</h2>
+      <div class="end-prize" id="endPrize">$0</div>
+      <p class="end-text" id="endText"></p>
+      <div class="end-actions">
+        <button class="btn-again" id="btnAgain" type="button">PLAY AGAIN</button>
+        <button class="btn-menu" id="btnMenu" type="button">Back to Menu</button>
+      </div>
+      <p class="free-note">&#8734; Unlimited games. It costs nothing to come back and try again.</p>
+      <div class="stats-row" aria-label="Your local stats">
+        <div class="stat"><b id="endPlayed">0</b><span>Games played</span></div>
+        <div class="stat"><b id="endWins">0</b><span>Jackpots won</span></div>
+        <div class="stat"><b id="endBest">$0</b><span>Best prize</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>Krillionaire &mdash; a free fan remake. Runs entirely in your browser: no downloads, no server, no tracking. Your stats are stored only on this device.</footer>
+
+<!-- ================= CONFIRM MODAL ================= -->
+<div class="overlay" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <h2 id="confirmTitle">Is that your final answer?</h2>
+    <p id="confirmBlurb">Once you lock it in, there is no changing your mind.</p>
+    <div class="choice-answer" id="confirmAnswer"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnGoBack" type="button">Go Back</button>
+      <button class="btn btn-gold" id="btnLockIn" type="button">Lock It In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PHONE MODAL ================= -->
+<div class="overlay" id="phoneModal" hidden role="dialog" aria-modal="true" aria-labelledby="phoneTitle">
+  <div class="modal">
+    <h2 id="phoneTitle">Phone a Friend</h2>
+    <div id="phoneBody"></div>
+    <div class="modal-actions" id="phoneActions" hidden>
+      <button class="btn btn-gold" id="btnPhoneClose" type="button">Back to the Question</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AUDIENCE MODAL ================= -->
+<div class="overlay" id="audienceModal" hidden role="dialog" aria-modal="true" aria-labelledby="audienceTitle">
+  <div class="modal">
+    <h2 id="audienceTitle">Ask the Audience</h2>
+    <p>The studio audience votes&hellip; here is how they split:</p>
+    <div id="audienceBars"></div>
+    <p id="audienceNote"></p>
+    <div class="modal-actions">
+      <button class="btn btn-gold" id="btnAudienceClose" type="button">Back to the Question</button>
+    </div>
+  </div>
+</div>
+
+<p class="sr-only" id="liveRegion" aria-live="polite"></p>
+
+<script>
+"use strict";
+/* =====================================================================
+   KRILLIONAIRE — single-file remake.
+   Each bank entry: [question, correctAnswer, wrong1, wrong2, wrong3, category]
+   Answers are shuffled at runtime, so the correct answer can sit anywhere.
+   ===================================================================== */
+var BANK = {
+easy: [
+["What colour do you get when you mix blue and yellow paint?","Green","Purple","Orange","Brown","Colours"],
+["How many days are there in a leap year?","366","365","364","367","Calendar"],
+["What is the capital of France?","Paris","London","Berlin","Madrid","Geography"],
+["Which animal is known as man's best friend?","Dog","Cat","Horse","Parrot","Animals"],
+["How many sides does a triangle have?","Three","Four","Five","Six","Shapes"],
+["What is the largest planet in our solar system?","Jupiter","Saturn","Mars","Neptune","Space"],
+["Which gas do plants absorb from the air for photosynthesis?","Carbon dioxide","Oxygen","Nitrogen","Hydrogen","Science"],
+["How many continents are there on Earth?","Seven","Six","Five","Eight","Geography"],
+["At sea level, water boils at what temperature in Celsius?","100\u00B0C","90\u00B0C","80\u00B0C","120\u00B0C","Science"],
+["Which instrument is used to measure temperature?","Thermometer","Barometer","Altimeter","Hygrometer","Science"],
+["What is the fastest land animal?","Cheetah","Lion","Horse","Gazelle","Animals"],
+["Which is the largest ocean on Earth?","Pacific Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean","Geography"],
+["How many minutes are there in two hours?","120","60","90","180","Maths"],
+["What sweet food do bees make?","Honey","Milk","Silk","Wool","Animals"],
+["Which shape has four equal sides and four right angles?","Square","Rectangle","Circle","Triangle","Shapes"],
+["What is the capital of Japan?","Tokyo","Seoul","Beijing","Bangkok","Geography"],
+["Which planet is known as the Red Planet?","Mars","Venus","Jupiter","Mercury","Space"],
+["How many legs does a spider have?","Eight","Six","Ten","Four","Animals"],
+["What is the main language spoken in Brazil?","Portuguese","Spanish","French","Italian","Geography"],
+["Which energy source drives photosynthesis?","Sunlight","Moonlight","Wind","Rain","Science"],
+["What is 15 + 27?","42","32","52","41","Maths"],
+["Which flightless bird lives in Antarctica and swims?","Penguin","Eagle","Owl","Sparrow","Animals"],
+["What colour is the pigment chlorophyll in leaves?","Green","Red","Blue","Yellow","Science"],
+["How many hours are there in a day?","24","12","36","48","Time"],
+["Kangaroos are native to which country?","Australia","New Zealand","South Africa","Brazil","Animals"],
+["What is a baby frog called?","Tadpole","Cub","Pup","Chick","Animals"],
+["Which metal is liquid at room temperature?","Mercury","Iron","Copper","Aluminium","Science"],
+["A caterpillar typically grows up to become a what?","Butterfly","Bee","Ant","Beetle","Animals"],
+["What is the capital of Canada?","Ottawa","Toronto","Vancouver","Montreal","Geography"],
+["What is the largest mammal in the world?","Blue whale","African elephant","Giraffe","Hippopotamus","Animals"],
+["How many grams are there in a kilogram?","1,000","100","10,000","500","Maths"],
+["Which force keeps your feet on the ground?","Gravity","Magnetism","Friction","Inertia","Science"],
+["Which season comes immediately after summer?","Fall","Winter","Spring","Summer","Seasons"],
+["Water freezes at what temperature in Celsius?","0\u00B0C","10\u00B0C","-10\u00B0C","32\u00B0C","Science"],
+["Which organ pumps blood around the body?","Heart","Liver","Lung","Kidney","Body"],
+["What do you call a baby dog?","Puppy","Kitten","Calf","Foal","Animals"]
+],
+medium: [
+["The Great Wall, famous for its enormous length, was built in which country?","China","Japan","India","Mongolia","History"],
+["What is the chemical symbol for gold?","Au","Ag","Gd","Go","Science"],
+["Who wrote the play Romeo and Juliet?","William Shakespeare","Charles Dickens","Jane Austen","Mark Twain","Literature"],
+["What is the largest hot desert in the world?","Sahara","Arabian","Gobi","Kalahari","Geography"],
+["How many sides does a heptagon have?","Seven","Six","Eight","Nine","Maths"],
+["Which river is the longest in South America?","Amazon River","Paran\u00E1 River","Orinoco River","S\u00E3o Francisco River","Geography"],
+["What is the currency of Japan?","Yen","Won","Yuan","Ringgit","Money"],
+["Who proposed the theory of evolution by natural selection?","Charles Darwin","Gregor Mendel","Louis Pasteur","Alfred Wallace","Science"],
+["In computing, what does CPU stand for?","Central Processing Unit","Computer Personal Unit","Central Program Utility","Core Processing Utility","Technology"],
+["Athens hosted the first modern Olympic Games in 1896. In which modern country is Athens?","Greece","Italy","France","Turkey","History"],
+["What is the square root of 144?","12","14","16","11","Maths"],
+["Which gas makes up most of Earth's atmosphere?","Nitrogen","Oxygen","Carbon dioxide","Argon","Science"],
+["Who painted the Mona Lisa?","Leonardo da Vinci","Michelangelo","Rembrandt","Raphael","Art"],
+["Which sea separates Europe from Africa?","Mediterranean Sea","Red Sea","Black Sea","Baltic Sea","Geography"],
+["How many hearts does an octopus have?","Three","One","Two","Four","Animals"],
+["What is the main ingredient in guacamole?","Avocado","Tomato","Onion","Pepper","Food"],
+["Which metal is most commonly used for electrical wiring?","Copper","Aluminium","Iron","Silver","Science"],
+["In which year did Apollo 11 first land humans on the Moon?","1969","1965","1971","1975","Space"],
+["Which language has the most native speakers?","Mandarin Chinese","Spanish","English","Hindi","Language"],
+["A right triangle has legs of 6 units and 8 units. How long is the hypotenuse?","10 units","12 units","14 units","9 units","Maths"],
+["What is the unit of electrical resistance?","Ohm","Volt","Ampere","Watt","Science"],
+["What is the capital of Australia?","Canberra","Sydney","Melbourne","Perth","Geography"],
+["Which blood cells carry oxygen around the body?","Red blood cells","White blood cells","Platelets","Plasma cells","Body"],
+["Who developed the general theory of relativity?","Albert Einstein","Isaac Newton","Niels Bohr","Galileo Galilei","Science"],
+["Which country is the largest in the world by land area?","Russia","Canada","China","United States","Geography"],
+["What is the chemical formula for water?","H2O","CO2","O2","H2SO4","Science"],
+["Who wrote the novel Pride and Prejudice?","Jane Austen","Charlotte Bront\u00EB","Emily Bront\u00EB","George Eliot","Literature"],
+["How many players from one soccer team are on the field at once?","11","10","9","12","Sport"],
+["Which planet is famous for its wide, bright ring system?","Saturn","Jupiter","Mars","Mercury","Space"],
+["Which part of the cell is known as its powerhouse?","Mitochondria","Nucleus","Ribosome","Golgi apparatus","Science"],
+["The Strait of Gibraltar separates Spain from which country?","Morocco","Portugal","Algeria","France","Geography"],
+["What is the study of fungi called?","Mycology","Botany","Zoology","Microbiology","Science"],
+["Which ocean liner sank in 1912 after striking an iceberg?","Titanic","Lusitania","Queen Mary","Britannic","History"],
+["12.5% is equal to which fraction?","1/8","1/4","1/6","1/5","Maths"],
+["Which country is also a continent?","Australia","Brazil","India","Canada","Geography"],
+["Which type of blood vessel carries blood away from the heart?","Artery","Vein","Capillary","Nerve","Body"]
+],
+hard: [
+["What is the capital of Kazakhstan?","Astana","Almaty","Tashkent","Bishkek","Geography"],
+["What is the chemical symbol for tungsten?","W","Tu","Tn","Au","Science"],
+["Which country has the most natural lakes?","Canada","Russia","Finland","United States","Geography"],
+["Which river carved the Grand Canyon?","Colorado River","Missouri River","Rio Grande","Snake River","Geography"],
+["Which metal has the highest melting point of all metals?","Tungsten","Iron","Platinum","Titanium","Science"],
+["What is the currency of Switzerland?","Swiss franc","Euro","Swiss krone","Swiss mark","Money"],
+["Who formulated the laws of motion and universal gravitation?","Isaac Newton","Albert Einstein","Johannes Kepler","Galileo Galilei","Science"],
+["What is the deepest ocean trench on Earth?","Mariana Trench","Tonga Trench","Puerto Rico Trench","Java Trench","Geography"],
+["Who wrote the novel One Hundred Years of Solitude?","Gabriel Garc\u00EDa M\u00E1rquez","Jorge Luis Borges","Pablo Neruda","Isabel Allende","Literature"],
+["What is the smallest prime number?","2","1","3","0","Maths"],
+["Which country launched Sputnik 1, the first artificial satellite?","Soviet Union","United States","United Kingdom","France","Space"],
+["What is the atomic number of carbon?","6","12","8","4","Science"],
+["Which mountain is the second-highest above sea level on Earth?","K2","Kangchenjunga","Makalu","Lhotse","Geography"],
+["What does DNA stand for?","Deoxyribonucleic acid","Dinucleic acid","Deoxyribose nucleic atom","Dual nucleic acid","Science"],
+["In which year did the Berlin Wall fall?","1989","1991","1985","1979","History"],
+["As of 2024 estimates, which country has the largest population?","India","China","United States","Indonesia","Geography"],
+["What is the chemical symbol for potassium?","K","P","Po","Pt","Science"],
+["Who composed the piano sonata known as the Moonlight Sonata?","Ludwig van Beethoven","Wolfgang Amadeus Mozart","Fr\u00E9d\u00E9ric Chopin","Franz Schubert","Music"],
+["Which hormone is deficient, or not properly used, in diabetes?","Insulin","Glucagon","Adrenaline","Cortisol","Body"],
+["What is the longest bone in the human body?","Femur","Humerus","Tibia","Skull","Body"],
+["Who wrote the play A Raisin in the Sun?","Lorraine Hansberry","August Wilson","Arthur Miller","Tennessee Williams","Literature"],
+["What is the capital of Iceland?","Reykjavik","Oslo","Helsinki","Tallinn","Geography"],
+["Which country has the longest coastline in the world?","Canada","Indonesia","Russia","Australia","Geography"],
+["What is the chemical symbol for lead?","Pb","Ld","Le","Au","Science"],
+["Who wrote the novel Ulysses (1922)?","James Joyce","Virginia Woolf","William Faulkner","Ezra Pound","Literature"],
+["In which year did World War II end?","1945","1943","1947","1939","History"],
+["What is the largest internal organ of the human body?","Liver","Heart","Lung","Spleen","Body"],
+["Which country was the first to grant women the right to vote in national elections, in 1893?","New Zealand","United States","United Kingdom","Australia","History"],
+["Which artist sculpted the marble statue of David in Florence?","Michelangelo","Donatello","Leonardo da Vinci","Ghiberti","Art"],
+["What is the SI unit of force?","Newton","Joule","Pascal","Watt","Science"],
+["Which river delta is generally considered the largest in the world?","Ganges-Brahmaputra delta","Nile delta","Mississippi delta","Mekong delta","Geography"],
+["What is the capital of Mongolia?","Ulaanbaatar","Ulan Bator","Khovd","Darkhan","Geography"],
+["Which programming language was created by Guido van Rossum?","Python","Ruby","Perl","Java","Technology"],
+["What is the best antonym of the word \u201Ccandid\u201D?","Evasive","Frank","Direct","Honest","Language"],
+["Which element is essential for thyroid hormones and commonly added to table salt?","Iodine","Iron","Calcium","Zinc","Science"],
+["In which year did Yuri Gagarin become the first human in space?","1961","1959","1963","1965","Space"]
+]
+};
+
+/* ---------------- constants ---------------- */
+var LADDER_CLASSIC  = [100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+var LADDER_KRILLION = [100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000000];
+var SAFE_LEVELS = [5,10]; /* 1-based questions whose prize is guaranteed */
+/* tiers: level 1-5 easy, 6-10 medium, 11-15 hard */
+var FRIENDS = [
+  {name:"Maya",   role:"The Brainiac",   blurb:"Top of her class in science and history. Confident, usually right.", acc:{easy:.90, medium:.75, hard:.60}, initials:"M"},
+  {name:"Leo",    role:"The Pop-Culture Buff", blurb:"Lives on quiz apps, film trivia and sports stats. Great on easy ones.", acc:{easy:.78, medium:.62, hard:.48}, initials:"L"},
+  {name:"Dr. Patel", role:"The Expert",  blurb:"A retired professor. Formal, careful, and right far more often than not.", acc:{easy:.95, medium:.85, hard:.72}, initials:"DP"}
+];
+var LETTERS = ["A","B","C","D"];
+
+/* ---------------- helpers ---------------- */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return "$" + n.toLocaleString("en-US"); }
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function tierOf(level){ return level <= 5 ? "easy" : (level <= 10 ? "medium" : "hard"); }
+function tierLabel(level){ return level <= 5 ? "Easy money" : (level <= 10 ? "Serious money" : "For the jackpot"); }
+
+/* ---------------- persistent stats (localStorage, guarded) ---------------- */
+var STATS_KEY = "krillionaire-stats-v1";
+function loadStats(){
+  try {
+    var raw = window.localStorage.getItem(STATS_KEY);
+    if (raw){ var p = JSON.parse(raw); if (p && typeof p === "object") return {played:p.played|0, wins:p.wins|0, best:+p.best||0}; }
+  } catch(e){}
+  return {played:0, wins:0, best:0};
+}
+function saveStats(){
+  try { window.localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch(e){}
+}
+var stats = loadStats();
+
+/* ---------------- sound (WebAudio, synthesized — no audio files) ---------------- */
+var soundOn = true;
+try { soundOn = window.localStorage.getItem("krillionaire-sound") !== "off"; } catch(e){}
+var audioCtx = null;
+function ensureAudio(){
+  if (!soundOn) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch(e){ return null; }
+}
+function tone(freq, at, dur, type, vol){
+  var ctx = ensureAudio(); if (!ctx) return;
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.12, ctx.currentTime + at);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + dur + 0.02);
+}
+function sfx(name){
+  if (!soundOn) return;
+  if (name === "click"){ tone(750, 0, 0.07, "sine", 0.08); }
+  else if (name === "lock"){ tone(440, 0, 0.12, "triangle", 0.14); tone(660, 0.1, 0.18, "triangle", 0.14); }
+  else if (name === "correct"){ [523,659,784,1047].forEach(function(f,i){ tone(f, i*0.09, 0.32, "triangle", 0.15); }); }
+  else if (name === "wrong"){ [233,196,155,116].forEach(function(f,i){ tone(f, i*0.13, 0.3, "sawtooth", 0.10); }); }
+  else if (name === "lifeline"){ [392,523,659].forEach(function(f,i){ tone(f, i*0.08, 0.25, "sine", 0.12); }); }
+  else if (name === "walk"){ [659,554,440].forEach(function(f,i){ tone(f, i*0.12, 0.3, "sine", 0.12); }); }
+  else if (name === "win"){ [523,659,784,1047,784,1047,1319,1568].forEach(function(f,i){ tone(f, i*0.13, 0.42, "triangle", 0.16); }); }
+}
+function refreshSoundBtn(){
+  $("btnSound").textContent = soundOn ? "Sound: On" : "Sound: Off";
+  $("btnSound").setAttribute("aria-pressed", soundOn ? "true" : "false");
+}
+$("btnSound").addEventListener("click", function(){
+  soundOn = !soundOn;
+  try { window.localStorage.setItem("krillionaire-sound", soundOn ? "on" : "off"); } catch(e){}
+  refreshSoundBtn();
+  if (soundOn) sfx("click");
+});
+
+/* ---------------- confetti (win celebration, canvas, no images) ---------------- */
+var confettiRaf = null;
+function fireConfetti(){
+  var canvas = $("confetti");
+  var ctx = canvas.getContext && canvas.getContext("2d");
+  if (!ctx) return;
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  canvas.hidden = false;
+  var colors = ["#f5c542","#ffe08a","#ffffff","#6f83ff","#2ee06f"];
+  var parts = [];
+  for (var i = 0; i < 160; i++){
+    parts.push({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * canvas.height * 0.4,
+      w: 6 + Math.random() * 7, h: 9 + Math.random() * 9,
+      vy: 2 + Math.random() * 3.2, vx: -1.2 + Math.random() * 2.4,
+      rot: Math.random() * Math.PI, vr: -0.08 + Math.random() * 0.16,
+      color: colors[(Math.random() * colors.length) | 0]
+    });
+  }
+  var start = Date.now();
+  function frame(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var alive = false;
+    parts.forEach(function(p){
+      if (p.y < canvas.height + 30) alive = true;
+      p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    if (alive && Date.now() - start < 6000){ confettiRaf = requestAnimationFrame(frame); }
+    else { ctx.clearRect(0,0,canvas.width,canvas.height); canvas.hidden = true; confettiRaf = null; }
+  }
+  if (confettiRaf) cancelAnimationFrame(confettiRaf);
+  frame();
+}
+
+/* ---------------- game state ---------------- */
+var state = {
+  ladder: LADDER_KRILLION,
+  deck: [],
+  level: 1,            /* current question, 1..15 */
+  answers: [],         /* [{text, correct}] in display order */
+  eliminated: {},      /* index -> true */
+  lifelines: {fifty:false, phone:false, audience:false},
+  locked: false,
+  selected: -1,
+  startedAt: 0,
+  timerId: null,
+  pendingTimers: []
+};
+function later(fn, ms){
+  var id = window.setTimeout(fn, ms);
+  state.pendingTimers.push(id);
+  return id;
+}
+function clearPending(){
+  state.pendingTimers.forEach(function(id){ window.clearTimeout(id); });
+  state.pendingTimers = [];
+  if (state.timerId){ window.clearInterval(state.timerId); state.timerId = null; }
+}
+function guaranteed(completed){
+  if (completed >= 10) return state.ladder[9];
+  if (completed >= 5) return state.ladder[4];
+  return 0;
+}
+function currentPrize(){ return state.ladder[state.level - 1]; }
+function bankedPrize(){ return state.level > 1 ? state.ladder[state.level - 2] : 0; }
+
+function showScreen(which){
+  $("screenStart").hidden = which !== "start";
+  $("screenGame").hidden  = which !== "game";
+  $("screenEnd").hidden   = which !== "end";
+  window.scrollTo({top:0});
+}
+function refreshStatsUI(){
+  $("statPlayed").textContent = stats.played;
+  $("statWins").textContent = stats.wins;
+  $("statBest").textContent = fmt(stats.best);
+  $("endPlayed").textContent = stats.played;
+  $("endWins").textContent = stats.wins;
+  $("endBest").textContent = fmt(stats.best);
+}
+function announce(msg){ $("liveRegion").textContent = msg; }
+
+/* ---------------- start / render ---------------- */
+function startGame(){
+  clearPending();
+  closeAllModals();
+  var mode = document.querySelector('input[name="prizeMode"]:checked');
+  state.ladder = (mode && mode.value === "classic") ? LADDER_CLASSIC : LADDER_KRILLION;
+  state.deck = shuffle(BANK.easy).slice(0,5)
+    .concat(shuffle(BANK.medium).slice(0,5))
+    .concat(shuffle(BANK.hard).slice(0,5));
+  state.level = 1;
+  state.lifelines = {fifty:false, phone:false, audience:false};
+  state.startedAt = Date.now();
+  showScreen("game");
+  updateLifelineButtons();
+  startTimer();
+  renderQuestion(true);
+  sfx("lifeline");
+}
+function startTimer(){
+  if (state.timerId) window.clearInterval(state.timerId);
+  tickTimer();
+  state.timerId = window.setInterval(tickTimer, 250);
+}
+function tickTimer(){
+  var s = Math.floor((Date.now() - state.startedAt) / 1000);
+  var m = Math.floor(s / 60), r = s % 60;
+  $("timer").textContent = m + ":" + (r < 10 ? "0" : "") + r;
+}
+function renderLadder(){
+  var list = $("ladderList");
+  list.innerHTML = "";
+  for (var lv = 15; lv >= 1; lv--){
+    var li = document.createElement("li");
+    if (lv === state.level) li.className = "is-current";
+    else if (lv < state.level) li.className = "is-done";
+    var num = document.createElement("span"); num.className = "lv"; num.textContent = lv + ".";
+    var amt = document.createElement("span"); amt.className = "amt"; amt.textContent = fmt(state.ladder[lv - 1]);
+    li.appendChild(num); li.appendChild(amt);
+    if (SAFE_LEVELS.indexOf(lv) !== -1){
+      var tag = document.createElement("span"); tag.className = "tag-safe"; tag.textContent = "SAFE";
+      li.appendChild(tag);
+    } else if (lv < state.level){
+      var chk = document.createElement("span"); chk.className = "tag-check"; chk.textContent = "\u2713";
+      li.appendChild(chk);
+    }
+    list.appendChild(li);
+  }
+}
+function renderQuestion(first){
+  state.locked = false;
+  state.selected = -1;
+  state.eliminated = {};
+  var spec = state.deck[state.level - 1];
+  var opts = [{text: spec[1], correct: true},
+              {text: spec[2], correct: false},
+              {text: spec[3], correct: false},
+              {text: spec[4], correct: false}];
+  state.answers = shuffle(opts);
+
+  $("qFor").innerHTML = "Question " + state.level + " of 15 &middot; <span class=\"amt\">playing for " + fmt(currentPrize()) + "</span>";
+  $("qCat").textContent = (spec[5] || "General") + " \u2014 " + tierLabel(state.level);
+  var completed = state.level - 1;
+  var g = guaranteed(completed);
+  $("qRisk").textContent = state.level === 15
+    ? "One question stands between you and " + fmt(currentPrize()) + "."
+    : (g > 0
+        ? "A wrong answer drops you to your safe haven of " + fmt(g) + "."
+        : "No safe haven yet \u2014 a wrong answer leaves you with $0.");
+  $("qText").textContent = spec[0];
+
+  var box = $("answers");
+  box.innerHTML = "";
+  state.answers.forEach(function(a, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "answer"; b.dataset.idx = i;
+    b.setAttribute("aria-label", "Answer " + LETTERS[i] + ": " + a.text);
+    var lt = document.createElement("span"); lt.className = "a-letter"; lt.textContent = LETTERS[i];
+    var tx = document.createElement("span"); tx.className = "a-text"; tx.textContent = a.text;
+    b.appendChild(lt); b.appendChild(tx);
+    b.addEventListener("click", function(){ selectAnswer(i); });
+    box.appendChild(b);
+  });
+
+  $("securedText").innerHTML = "You have won <b>" + fmt(bankedPrize()) + "</b> so far.";
+  $("btnWalk").textContent = "Walk Away \u00B7 " + fmt(bankedPrize());
+  $("btnWalk").disabled = false;
+  updateLifelineButtons();
+  renderLadder();
+
+  var card = $("questionCard");
+  card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
+  announce("Question " + state.level + " for " + fmt(currentPrize()) + ". " + spec[0]);
+  if (!first) { var firstBtn = box.querySelector(".answer"); if (firstBtn) firstBtn.focus({preventScroll:true}); }
+}
+
+/* ---------------- answering ---------------- */
+var pendingAction = null; /* {type:"answer", idx} | {type:"walk"} */
+function answerButtons(){ return Array.prototype.slice.call(document.querySelectorAll(".answer")); }
+function selectAnswer(i){
+  if (state.locked || state.eliminated[i]) return;
+  state.selected = i;
+  answerButtons().forEach(function(b, j){ b.classList.toggle("is-selected", j === i); });
+  pendingAction = {type:"answer", idx:i};
+  $("confirmTitle").textContent = "Is that your final answer?";
+  $("confirmBlurb").textContent = "Once you lock it in, there is no changing your mind.";
+  $("confirmAnswer").textContent = LETTERS[i] + ": " + state.answers[i].text;
+  $("btnLockIn").textContent = "Lock It In";
+  openModal("confirmModal");
+  sfx("click");
+  $("btnLockIn").focus();
+}
+function closeConfirm(){ closeModal("confirmModal"); pendingAction = null; }
+$("btnGoBack").addEventListener("click", function(){ sfx("click"); closeConfirm(); });
+$("btnLockIn").addEventListener("click", function(){
+  if (!pendingAction) return;
+  var act = pendingAction;
+  closeConfirm();
+  if (act.type === "walk") doWalkAway();
+  else doLockIn(act.idx);
+});
+function doLockIn(idx){
+  state.locked = true;
+  sfx("lock");
+  var btns = answerButtons();
+  btns.forEach(function(b){ b.disabled = true; });
+  $("btnWalk").disabled = true;
+  updateLifelineButtons();
+  if (btns[idx]) btns[idx].classList.add("is-locked");
+  var wasCorrect = state.answers[idx].correct;
+  later(function(){
+    btns.forEach(function(b, j){
+      b.classList.remove("is-locked","is-selected");
+      if (state.answers[j].correct) b.classList.add("is-correct");
+      else if (j === idx) b.classList.add("is-wrong");
+    });
+    if (wasCorrect){
+      sfx("correct");
+      announce("Correct! That is " + fmt(currentPrize()) + ".");
+      later(function(){
+        if (state.level === 15){ endGame("win", currentPrize()); }
+        else { state.level++; renderQuestion(false); }
+      }, 1700);
+    } else {
+      sfx("wrong");
+      var rightIdx = state.answers.findIndex(function(a){ return a.correct; });
+      announce("Wrong. The correct answer was " + LETTERS[rightIdx] + ": " + state.answers[rightIdx].text + ".");
+      var completed = state.level - 1;
+      var payout = guaranteed(completed);
+      later(function(){ endGame("lose", payout); }, 2300);
+    }
+  }, 1050);
+}
+$("btnWalk").addEventListener("click", function(){
+  if (state.locked) return;
+  pendingAction = {type:"walk"};
+  $("confirmTitle").textContent = "Walk away with " + fmt(bankedPrize()) + "?";
+  $("confirmBlurb").textContent = state.level === 1
+    ? "You have not answered a question yet, so you would leave with $0. Or stay and take a shot at $100."
+    : "You keep everything you have won so far and the game ends here. No risk, no glory.";
+  $("confirmAnswer").textContent = "You would leave with " + fmt(bankedPrize());
+  $("btnLockIn").textContent = "Walk Away";
+  openModal("confirmModal");
+  sfx("click");
+  $("btnLockIn").focus();
+});
+function doWalkAway(){
+  sfx("walk");
+  endGame("walk", bankedPrize());
+}
+
+/* ---------------- lifelines ---------------- */
+function updateLifelineButtons(){
+  var busy = state.locked;
+  $("btnFifty").disabled = busy || state.lifelines.fifty;
+  $("btnPhone").disabled = busy || state.lifelines.phone;
+  $("btnAudience").disabled = busy || state.lifelines.audience;
+}
+function remainingIdx(){
+  var out = [];
+  state.answers.forEach(function(a, i){ if (!state.eliminated[i]) out.push(i); });
+  return out;
+}
+$("btnFifty").addEventListener("click", function(){
+  if (state.locked || state.lifelines.fifty) return;
+  state.lifelines.fifty = true;
+  var wrongs = remainingIdx().filter(function(i){ return !state.answers[i].correct; });
+  var toCut = shuffle(wrongs).slice(0, 2);
+  toCut.forEach(function(i){
+    state.eliminated[i] = true;
+    var b = answerButtons()[i];
+    if (b){ b.classList.add("is-eliminated"); b.disabled = true; }
+  });
+  sfx("lifeline");
+  announce("50:50 used. Two wrong answers removed.");
+  updateLifelineButtons();
+});
+
+/* --- phone a friend --- */
+$("btnPhone").addEventListener("click", function(){
+  if (state.locked || state.lifelines.phone) return;
+  sfx("click");
+  var body = $("phoneBody");
+  $("phoneActions").hidden = true;
+  body.innerHTML = "";
+  var intro = document.createElement("p");
+  intro.textContent = "Who are you calling? Pick carefully \u2014 each friend only gets one shot at this question.";
+  body.appendChild(intro);
+  var list = document.createElement("div"); list.className = "friend-list";
+  FRIENDS.forEach(function(f){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "friend";
+    var av = document.createElement("span"); av.className = "avatar"; av.textContent = f.initials;
+    var mid = document.createElement("span");
+    var name = document.createElement("b"); name.textContent = f.name + " \u2014 " + f.role;
+    var blurb = document.createElement("span"); blurb.textContent = f.blurb;
+    mid.appendChild(name); mid.appendChild(blurb);
+    b.appendChild(av); b.appendChild(mid);
+    b.addEventListener("click", function(){ callFriend(f); });
+    list.appendChild(b);
+  });
+  body.appendChild(list);
+  openModal("phoneModal");
+});
+function callFriend(friend){
+  state.lifelines.phone = true;
+  updateLifelineButtons();
+  sfx("lifeline");
+  var tier = tierOf(state.level);
+  var roll = Math.random() < friend.acc[tier];
+  var remaining = remainingIdx();
+  var pickIdx;
+  if (roll){
+    remaining.forEach(function(i){ if (state.answers[i].correct) pickIdx = i; });
+  } else {
+    var wrongs = remaining.filter(function(i){ return !state.answers[i].correct; });
+    pickIdx = wrongs.length ? wrongs[(Math.random() * wrongs.length) | 0] : remaining[0];
+  }
+  var body = $("phoneBody");
+  body.innerHTML = "";
+  var stateLine = document.createElement("p");
+  stateLine.className = "call-state";
+  stateLine.innerHTML = "Calling " + friend.name + "\u2026";
+  for (var r = 0; r < 3; r++){ var d = document.createElement("span"); d.className = "ringing"; stateLine.appendChild(d); }
+  body.appendChild(stateLine);
+  var chat = document.createElement("div"); chat.className = "chat"; body.appendChild(chat);
+
+  later(function(){
+    stateLine.textContent = friend.name + " picked up.";
+    var me = document.createElement("div"); me.className = "bubble me";
+    me.textContent = "Hi! I need help \u2014 " + $("qText").textContent;
+    chat.appendChild(me);
+    var typing = document.createElement("div"); typing.className = "bubble them typing";
+    typing.textContent = friend.name + " is thinking\u2026";
+    chat.appendChild(typing);
+    later(function(){
+      typing.classList.remove("typing");
+      var confidence = roll
+        ? (tier === "hard" ? "I am fairly sure it is" : "I am confident it is")
+        : (tier === "hard" ? "Hmm, this is a tough one\u2026 my best guess is" : "I believe it is");
+      typing.innerHTML = "";
+      var who = document.createElement("span"); who.className = "who"; who.textContent = friend.name;
+      var sugg = document.createElement("span"); sugg.className = "suggest";
+      sugg.textContent = LETTERS[pickIdx] + ": " + state.answers[pickIdx].text;
+      typing.appendChild(who);
+      typing.appendChild(document.createTextNode(confidence + " "));
+      typing.appendChild(sugg);
+      typing.appendChild(document.createTextNode(". But it is your call \u2014 no guarantees!"));
+      $("phoneActions").hidden = false;
+      $("btnPhoneClose").focus();
+      announce(friend.name + " suggests " + LETTERS[pickIdx] + ": " + state.answers[pickIdx].text);
+    }, 1100);
+  }, 1500);
+}
+$("btnPhoneClose").addEventListener("click", function(){ sfx("click"); closeModal("phoneModal"); });
+
+/* --- ask the audience --- */
+$("btnAudience").addEventListener("click", function(){
+  if (state.locked || state.lifelines.audience) return;
+  state.lifelines.audience = true;
+  updateLifelineButtons();
+  sfx("lifeline");
+  var tier = tierOf(state.level);
+  var remaining = remainingIdx();
+  var correctIdx = -1;
+  remaining.forEach(function(i){ if (state.answers[i].correct) correctIdx = i; });
+  var correctShare = tier === "easy"  ? 62 + ((Math.random() * 25) | 0)
+                   : tier === "medium" ? 48 + ((Math.random() * 22) | 0)
+                   :                      34 + ((Math.random() * 20) | 0);
+  var weights = {};
+  var others = remaining.filter(function(i){ return i !== correctIdx; });
+  var wSum = 0;
+  others.forEach(function(i){ weights[i] = 1 + Math.random() * 3; wSum += weights[i]; });
+  var pcts = {};
+  pcts[correctIdx] = correctShare;
+  var rest = 100 - correctShare, allocated = 0;
+  others.forEach(function(i, k){
+    if (k === others.length - 1){ pcts[i] = rest - allocated; }
+    else { pcts[i] = Math.round(rest * weights[i] / wSum); allocated += pcts[i]; }
+  });
+
+  var bars = $("audienceBars");
+  bars.innerHTML = "";
+  var topIdx = correctIdx;
+  remaining.forEach(function(i){ if ((pcts[i] || 0) > (pcts[topIdx] || 0)) topIdx = i; });
+  state.answers.forEach(function(a, i){
+    var row = document.createElement("div"); row.className = "aud-row";
+    if (state.eliminated[i]) row.classList.add("is-eliminated");
+    var lt = document.createElement("span"); lt.className = "aud-letter"; lt.textContent = LETTERS[i];
+    var track = document.createElement("div"); track.className = "aud-track";
+    var fill = document.createElement("div"); fill.className = "aud-fill" + (i === topIdx && !state.eliminated[i] ? " is-top" : "");
+    track.appendChild(fill);
+    var pct = document.createElement("span"); pct.className = "aud-pct";
+    pct.textContent = state.eliminated[i] ? "\u2014" : (pcts[i] || 0) + "%";
+    row.appendChild(lt); row.appendChild(track); row.appendChild(pct);
+    bars.appendChild(row);
+    if (!state.eliminated[i]){
+      (function(f, v){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.width = v + "%"; }); }); })(fill, pcts[i] || 0);
+    }
+  });
+  var topPct = pcts[topIdx] || 0;
+  $("audienceNote").textContent = "The crowd is leaning toward " + LETTERS[topIdx] + " (" + topPct +
+    "%) \u2014 " + state.answers[topIdx].text + ". Whether you trust them is up to you.";
+  openModal("audienceModal");
+  $("btnAudienceClose").focus();
+});
+$("btnAudienceClose").addEventListener("click", function(){ sfx("click"); closeModal("audienceModal"); });
+
+/* ---------------- modals ---------------- */
+var lastFocus = null;
+function openModal(id){
+  lastFocus = document.activeElement;
+  $(id).hidden = false;
+}
+function closeModal(id){
+  $(id).hidden = true;
+  if (lastFocus && lastFocus.focus) { try { lastFocus.focus({preventScroll:true}); } catch(e){} }
+}
+function closeAllModals(){
+  ["confirmModal","phoneModal","audienceModal"].forEach(function(id){ $(id).hidden = true; });
+  pendingAction = null;
+}
+/* click backdrop to dismiss lifeline modals (not the confirm modal) */
+["phoneModal","audienceModal"].forEach(function(id){
+  $(id).addEventListener("click", function(e){ if (e.target === $(id)) closeModal(id); });
+});
+
+/* ---------------- end of game ---------------- */
+function endGame(result, payout){
+  clearPending();
+  closeAllModals();
+  stats.played++;
+  if (result === "win") stats.wins++;
+  if (payout > stats.best) stats.best = payout;
+  saveStats();
+  refreshStatsUI();
+
+  var completed = result === "lose" ? state.level - 1 : (result === "win" ? 15 : state.level - 1);
+  if (result === "win"){
+    $("endEyebrow").textContent = "Jackpot";
+    $("endTitle").textContent = "You are a Krillionaire!";
+    $("endText").textContent = "Fifteen questions, three lifelines, zero mistakes. " + fmt(payout) +
+      " is yours \u2014 in glorious imaginary money. The studio audience goes wild.";
+    sfx("win");
+    fireConfetti();
+  } else if (result === "walk"){
+    $("endEyebrow").textContent = "Walked away";
+    $("endTitle").textContent = "A wise exit at question " + state.level;
+    $("endText").textContent = "You banked " + fmt(payout) + " after " + completed +
+      (completed === 1 ? " correct answer" : " correct answers") +
+      ". Smart play \u2014 most contestants wish they had quit here.";
+    sfx("walk");
+  } else {
+    var rightIdx = state.answers.findIndex(function(a){ return a.correct; });
+    $("endEyebrow").textContent = "Game over";
+    $("endTitle").textContent = "Question " + state.level + " was too much";
+    $("endText").textContent = "The correct answer was " + LETTERS[rightIdx] + ": " + state.answers[rightIdx].text +
+      ". You drop to your safe haven of " + fmt(payout) + ". Take a breath \u2014 another game is one click away.";
+  }
+  $("endPrize").textContent = fmt(payout);
+  showScreen("end");
+  $("btnAgain").focus();
+}
+
+/* ---------------- wiring ---------------- */
+$("btnPlay").addEventListener("click", function(){ ensureAudio(); sfx("click"); startGame(); });
+$("btnAgain").addEventListener("click", function(){ sfx("click"); startGame(); });
+$("btnMenu").addEventListener("click", function(){
+  sfx("click"); clearPending(); closeAllModals(); refreshStatsUI(); showScreen("start");
+});
+var modeNote = $("modeNote");
+document.querySelectorAll('input[name="prizeMode"]').forEach(function(r){
+  r.addEventListener("change", function(){
+    var classic = document.querySelector('input[name="prizeMode"]:checked').value === "classic";
+    modeNote.innerHTML = classic
+      ? "Question 15 is worth <b>$1,000,000</b> \u2014 the classic television ladder."
+      : "Question 15 is worth <b>$1,000,000,000</b>. That is the whole point of the name.";
+    sfx("click");
+  });
+});
+
+/* keyboard: A-D / 1-4 select, Enter locks in, Esc goes back */
+document.addEventListener("keydown", function(e){
+  if ($("screenGame").hidden) return;
+  if (!$("confirmModal").hidden){
+    if (e.key === "Enter"){ e.preventDefault(); $("btnLockIn").click(); }
+    else if (e.key === "Escape"){ e.preventDefault(); closeConfirm(); }
+    return;
+  }
+  if (!$("phoneModal").hidden || !$("audienceModal").hidden){
+    if (e.key === "Escape"){ closeAllModals(); }
+    return;
+  }
+  if (state.locked) return;
+  var k = e.key.toUpperCase();
+  var idx = -1;
+  if (["A","B","C","D"].indexOf(k) !== -1) idx = LETTERS.indexOf(k);
+  else if (["1","2","3","4"].indexOf(k) !== -1) idx = parseInt(k, 10) - 1;
+  if (e.key === "Enter" && state.selected >= 0){ selectAnswer(state.selected); return; }
+  if (idx >= 0 && !state.eliminated[idx]){
+    state.selected = idx;
+    answerButtons().forEach(function(b, j){ b.classList.toggle("is-selected", j === idx); });
+    sfx("click");
+  }
+});
+
+/* ---------------- init ---------------- */
+refreshSoundBtn();
+refreshStatsUI();
+showScreen("start");
+</script>
+</body>
+</html>
